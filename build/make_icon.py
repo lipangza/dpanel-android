@@ -1,53 +1,51 @@
-import math, struct, zlib
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Generate Android image assets from the original dPanel logo.
 
-SIZE = 192
-BG = (22, 119, 255, 255)      # Ant Design blue #1677FF
-WHITE = (255, 255, 255, 255)
-CLEAR = (0, 0, 0, 0)
-RADIUS = 40
+Source: docs/dpanel-logo-original.png (downloaded from donknap/dpanel).
+Outputs:
+  - app/src/main/res/drawable/ic_launcher.png   launcher icon, white background
+  - app/src/main/res/drawable/ic_dpanel_logo.png in-app logo, transparent background
+"""
+import os
+from PIL import Image
 
-def in_rounded_rect(x, y):
-    if x < RADIUS and y < RADIUS:
-        return (x - RADIUS) ** 2 + (y - RADIUS) ** 2 <= RADIUS ** 2
-    if x >= SIZE - RADIUS and y < RADIUS:
-        return (x - (SIZE - RADIUS)) ** 2 + (y - RADIUS) ** 2 <= RADIUS ** 2
-    if x < RADIUS and y >= SIZE - RADIUS:
-        return (x - RADIUS) ** 2 + (y - (SIZE - RADIUS)) ** 2 <= RADIUS ** 2
-    if x >= SIZE - RADIUS and y >= SIZE - RADIUS:
-        return (x - (SIZE - RADIUS)) ** 2 + (y - (SIZE - RADIUS)) ** 2 <= RADIUS ** 2
-    return True
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(BASE, "docs", "dpanel-logo-original.png")
+OUT = os.path.join(BASE, "app", "src", "main", "res", "drawable")
 
-def in_ellipse(x, y, cx, cy, rx, ry):
-    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0
+os.makedirs(OUT, exist_ok=True)
+src = Image.open(SRC).convert("RGBA")
 
-rows = []
-for y in range(SIZE):
-    row = bytearray()
-    for x in range(SIZE):
-        if not in_rounded_rect(x, y):
-            px = CLEAR
+# Launcher icon: contain the whole logo in a 192x192 white square.
+icon = Image.new("RGBA", (192, 192), (255, 255, 255, 255))
+logo = src.copy()
+logo.thumbnail((164, 164), Image.LANCZOS)
+icon.alpha_composite(logo, ((192 - logo.width) // 2, (192 - logo.height) // 2))
+icon_path = os.path.join(OUT, "ic_launcher.png")
+icon.convert("RGB").save(icon_path, "PNG")
+
+# In-app logo: turn the white background transparent with a soft edge.
+transparent = Image.new("RGBA", src.size, (0, 0, 0, 0))
+src_px = src.load()
+dst_px = transparent.load()
+for y in range(src.height):
+    for x in range(src.width):
+        r, g, b, a = src_px[x, y]
+        if r > 200 and g > 200 and b > 200:
+            lo = min(r, g, b)
+            alpha = int(255 * (255 - lo) / 55.0) if lo < 255 else 0
+            dst_px[x, y] = (r, g, b, max(0, min(255, alpha)))
         else:
-            px = BG
-            # lowercase d: ring + stem
-            outer = in_ellipse(x, y, 78, 98, 40, 48)
-            inner = in_ellipse(x, y, 78, 98, 20, 28)
-            stem = 104 <= x <= 126 and 32 <= y <= 160
-            if (outer and not inner) or stem:
-                px = WHITE
-        row.extend(px)
-    rows.append(bytes(row))
+            dst_px[x, y] = (r, g, b, a)
 
-raw = b''.join(b'\x00' + r for r in rows)
+# Trim transparent padding so the dolphin fills more of the ImageView.
+bbox = transparent.getbbox()
+if bbox:
+    transparent = transparent.crop(bbox)
+transparent.thumbnail((160, 160), Image.LANCZOS)
+logo_path = os.path.join(OUT, "ic_dpanel_logo.png")
+transparent.save(logo_path, "PNG")
 
-def chunk(tag, data):
-    return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
-
-png = b'\x89PNG\r\n\x1a\n'
-png += chunk(b'IHDR', struct.pack('>IIBBBBB', SIZE, SIZE, 8, 6, 0, 0, 0))
-png += chunk(b'IDAT', zlib.compress(raw, 9))
-png += chunk(b'IEND', b'')
-
-path = r'C:\Users\28759\WorkBuddy\2026-12-06-14-29-55\DroidDocker\app\src\main\res\drawable\ic_launcher.png'
-with open(path, 'wb') as f:
-    f.write(png)
-print(path, len(png))
+print("generated %s (192x192)" % icon_path)
+print("generated %s (%dx%d, transparent)" % (logo_path, transparent.width, transparent.height))

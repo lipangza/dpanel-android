@@ -18,14 +18,21 @@ API = "https://api.github.com"
 
 # Files that make up the deliverable project (no build intermediates, no private keystore).
 FILES = [
+    "README.md",
+    "build.sh",
+    "docs/screenshot.png",
+    "docs/dpanel-logo-original.png",
     "app/src/main/AndroidManifest.xml",
     "app/src/main/java/com/workbuddy/droiddocker/MainActivity.java",
     "app/src/main/res/values/strings.xml",
     "app/src/main/res/drawable/ic_launcher.png",
+    "app/src/main/res/drawable/ic_dpanel_logo.png",
     ".gitignore",
+    "build/fetch_dpanel_logo.py",
     "build/make_icon.py",
     "build/github_push.py",
-    "output/dPanel-Android-v1.4.apk",
+    "build/verify_github.py",
+    "output/dPanel-Android-v1.5.apk",
 ]
 
 
@@ -138,7 +145,7 @@ def main():
         "tree": tree_entries,
     })
     _, commit = api("POST", "/repos/%s/%s/git/commits" % (login, repo_name), token, {
-        "message": "dPanel Android v1.4: native local Docker manager",
+        "message": os.environ.get("COMMIT_MSG", "dPanel Android v1.4: native local Docker manager"),
         "tree": tree["sha"],
         "parents": parents,
     })

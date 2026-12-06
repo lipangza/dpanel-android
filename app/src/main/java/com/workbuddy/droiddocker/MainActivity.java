@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -72,19 +73,36 @@ public class MainActivity extends Activity {
         root.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(brand, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_dpanel_logo);
+        logo.setAdjustViewBounds(true);
+        brand.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(52)));
+
+        LinearLayout brandText = new LinearLayout(this);
+        brandText.setOrientation(LinearLayout.VERTICAL);
+        brandText.setPadding(dp(12), 0, 0, 0);
+        brand.addView(brandText, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
         TextView title = new TextView(this);
         title.setText("dPanel");
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(0xFFFFFFFF);
-        header.addView(title);
+        brandText.addView(title);
 
         TextView sub = new TextView(this);
         sub.setText("Docker 可视化管理 · Android 原生版");
         sub.setTextSize(12);
         sub.setTextColor(0xFF9CA3AF);
         sub.setPadding(0, dp(2), 0, dp(10));
-        header.addView(sub);
+        brandText.addView(sub);
 
         statusText = new TextView(this);
         statusText.setText("状态：检测中…");
