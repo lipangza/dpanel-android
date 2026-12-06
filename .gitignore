@@ -1,0 +1,18 @@
+# Build intermediates
+/build/*
+!/build/make_icon.py
+!/build/github_push.py
+
+# Signing material - never commit private keys
+*.jks
+*.keystore
+*.idsig
+
+# Superseded APKs
+/output/DroidDocker-v*.apk
+
+# Local scratch / IDE
+*.iml
+.idea/
+.gradle/
+.DS_Store
